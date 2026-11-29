@@ -1,0 +1,7 @@
+# gitleaks fingerprints allowed in this repository (W-147). Each is one
+# synthetic token in a W-SECRET conformance fixture, not a secret.
+# Case 076 (check-secret), the base64 token on line 11: the first form is a
+# scan of the tree or of staged changes (the fleet's pre-commit hook), the
+# second a scan of history (the commit that added it).
+conformance/cases/076-check-secret/store/rules/2026-01-10-blob.md:generic-api-key:11
+64503cee28f099a5facc37199a8958a4d2710bcc:conformance/cases/076-check-secret/store/rules/2026-01-10-blob.md:generic-api-key:11
