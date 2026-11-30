@@ -78,6 +78,7 @@ implements it and passes its conformance cases. Nothing Planned may be described
 | 7 `W-OPEN-STALE` exempts a task with `due` or `due_when`; a shallow clone's boundary date | Implemented |
 | 11.18 `due` reports what it skips, escapes control characters, labels hints as guesses | Implemented |
 | 11.19 `migrate` | Implemented |
+| 11.5 `list` orders same-day entries by the commit that added them | Implemented |
 
 ---
 
@@ -1523,7 +1524,17 @@ memex list [--type T]… [--status S]… [--tag X]… [--repo R]… [--host H]�
            [--fields F,…] [--json]
 ```
 
-- **Order:** descending `created`, then ascending id.
+- **Order:** descending `created`; then, among entries with the same `created`, by the
+  commit that added the file, newest first, then ascending id. That commit is the newest one
+  on HEAD's first-parent history whose diff against its first parent adds the path (renames
+  not followed, so a file deleted and added again counts from the second add); commits are
+  compared by their place in that history, not their dates, so two in one second, or one
+  dated earlier than its parent, keep the order they were made in. An entry no commit adds
+  (written but not committed) comes before every committed one; entries added by one commit,
+  and every entry of a store without commits or not in a git repository, are in id order.
+  The history is read only for the same-day groups that reach into the entries printed, and
+  when `git` fails or takes more than 10 seconds those groups are in id order, with no
+  message: `list` reads the working tree and never fails on its history.
 - **Visibility:** by default only visible entries are listed. `--status` selects statuses
   explicitly, and `--all` lists every entry.
 - **Limit:** `--limit N` (default `list_limit`, §3.2; `--limit 0` means no limit) prints the

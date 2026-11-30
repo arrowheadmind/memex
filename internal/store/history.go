@@ -3,6 +3,8 @@ package store
 import (
 	"errors"
 	"fmt"
+	"path"
+	"slices"
 	"strings"
 	"time"
 
@@ -179,6 +181,67 @@ func ReadHeadFiles(g *gitx.Git, dir string, wanted map[string]bool) (map[string]
 	}
 	for p, oid := range objects {
 		out[p] = blobs[oid]
+	}
+	return out, nil
+}
+
+// AddedOrder returns, for each of paths that HEAD's first-parent history adds, the position
+// of the newest commit that adds it in that history, newest first from 0 (SPEC §11.5,
+// order): the order of the commits, not their dates, which tie within a second and need
+// not grow. It reads `git log` limited to the directories that hold the paths (a pathspec
+// per file is far slower on a long history). since, when not zero, is a day on or before
+// which no path was added: the log first stops two days before it (a commit date is in its
+// own offset), and is read again over the whole history only when that leaves a path out;
+// either way the positions count every commit from HEAD that the log lists. A path no
+// commit adds (not yet committed) is absent. A store that is not in a git repository, or has
+// no commits, gives an empty map.
+func AddedOrder(g *gitx.Git, paths []string, since time.Time) (map[string]int, error) {
+	out := map[string]int{}
+	if len(paths) == 0 {
+		return out, nil
+	}
+	if _, err := g.Run("rev-parse", "--verify", "-q", "HEAD"); err != nil {
+		return out, nil
+	}
+	want := map[string]bool{}
+	var dirs []string
+	for _, p := range paths {
+		want[p] = true
+		if d := path.Dir(p); !slices.Contains(dirs, d) {
+			dirs = append(dirs, d)
+		}
+	}
+	read := func(bound []string) error {
+		args := append([]string{"log", "--first-parent", "--diff-merges=first-parent", "--root",
+			"--no-renames", "--diff-filter=A", "--relative", "--name-only", "-z", "--format=%x01"}, bound...)
+		raw, err := g.Run(append(append(args, "HEAD", "--"), dirs...)...)
+		if err != nil {
+			return err
+		}
+		n := -1
+		for _, tok := range strings.Split(raw, "\x00") {
+			tok = strings.TrimPrefix(tok, "\n")
+			if tok == "\x01" {
+				n++
+				continue
+			}
+			if _, seen := out[tok]; want[tok] && !seen {
+				out[tok] = n
+			}
+		}
+		return nil
+	}
+	if !since.IsZero() {
+		if err := read([]string{"--since=" + since.AddDate(0, 0, -2).Format(time.DateOnly)}); err != nil {
+			return nil, err
+		}
+		if len(out) == len(want) {
+			return out, nil
+		}
+		clear(out)
+	}
+	if err := read(nil); err != nil {
+		return nil, err
 	}
 	return out, nil
 }

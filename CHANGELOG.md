@@ -8,6 +8,11 @@ text output is an interface change and is listed under "Changed output" (SPEC.md
 
 ### Changed
 
+- `memex list` orders entries created on the same day by the commit that added each file,
+  newest first (an entry not yet committed first), then by id, instead of by id alone, which
+  is the title: the newest of two same-day handovers now lists first. It reads one `git log`
+  for the same-day groups it prints; without git history the order is by id as before.
+
 - `new journal` and `capture` refuse a body with a `[[…]]` shaped like a link that names no
   entry (what `check` reports as `W-BROKEN-LINK`), as they refuse an alias link, with one line
   per link naming the entry meant when it is found: a journal body cannot be corrected once

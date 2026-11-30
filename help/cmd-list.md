@@ -11,7 +11,10 @@ memex list [--type T]… [--status S]… [--tag X]… [--repo R]… [--host H]�
 
 ## Description
 
-Lists entries ordered by `created` descending, then id. By default only entries with a
+Lists entries ordered by `created` descending. Entries created on the same day are listed
+newest first by the commit that added each file (an entry not yet committed comes first),
+then by id; `created` is a date without a time, so without this two same-day handovers
+would list in title order. Without git history they are in id order. By default only entries with a
 visible status are listed and at most `list_limit` (50) of them; `--status` selects statuses
 explicitly whatever their visibility, `--all` lists every entry, and `--limit 0` lifts the
 cap. `list` replaces a hand-maintained index: it is always current because it is computed.

@@ -1,11 +1,13 @@
 package commands
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/arrowheadmind/memex/internal/gitx"
 	"github.com/arrowheadmind/memex/internal/jsonx"
 	"github.com/arrowheadmind/memex/internal/search"
 	"github.com/arrowheadmind/memex/internal/store"
@@ -57,6 +59,65 @@ func column(e *store.Entry, name string) string {
 	panic("unknown list field " + name)
 }
 
+// listGitTimeout bounds the one `git log` that orders same-day entries (SPEC §11.5).
+const listGitTimeout = 10 * time.Second
+
+// sortList puts sel in the order of SPEC §11.5: descending created; on the same created,
+// newest added first, a file no commit adds (not yet committed) before any committed one;
+// then ascending id. added returns the position in first-parent history, newest first, of
+// the commit that adds each path; it is asked
+// only for the paths of same-day groups that reach into the first limit entries (limit 0:
+// all), with the oldest created of those groups, and a nil map leaves them in id order.
+func sortList(sel []*store.Entry, limit int, added func(paths []string, since time.Time) map[string]int) {
+	slices.SortStableFunc(sel, func(a, b *store.Entry) int {
+		if c := strings.Compare(created(b), created(a)); c != 0 {
+			return c
+		}
+		return strings.Compare(a.ID, b.ID)
+	})
+	end := len(sel)
+	if limit > 0 && limit < end {
+		end = limit
+	}
+	var paths []string
+	var since time.Time
+	for i := 0; i < end; {
+		j := i + 1
+		for j < len(sel) && created(sel[j]) == created(sel[i]) {
+			j++
+		}
+		if j-i > 1 {
+			for _, en := range sel[i:j] {
+				paths = append(paths, en.Path)
+			}
+			since, _ = sel[i].Fields.Date("created")
+		}
+		i = j
+	}
+	if len(paths) == 0 {
+		return
+	}
+	order := added(paths, since)
+	if order == nil {
+		return
+	}
+	rank := func(en *store.Entry) int {
+		if n, ok := order[en.Path]; ok {
+			return n
+		}
+		return -1
+	}
+	slices.SortStableFunc(sel, func(a, b *store.Entry) int {
+		if c := strings.Compare(created(b), created(a)); c != 0 {
+			return c
+		}
+		if c := cmp.Compare(rank(a), rank(b)); c != 0 {
+			return c
+		}
+		return strings.Compare(a.ID, b.ID)
+	})
+}
+
 // List runs `memex list` (SPEC §11.5).
 func List(e *Env, o ListOptions) int {
 	rs, code, ok := e.loadEntries()
@@ -78,16 +139,17 @@ func List(e *Env, o ListOptions) int {
 		}
 		sel = append(sel, en)
 	}
-	slices.SortStableFunc(sel, func(a, b *store.Entry) int {
-		if c := strings.Compare(created(b), created(a)); c != 0 {
-			return c
-		}
-		return strings.Compare(a.ID, b.ID)
-	})
 	limit := o.Limit
 	if limit < 0 {
 		limit = rs.cfg.ListLimit
 	}
+	sortList(sel, limit, func(paths []string, since time.Time) map[string]int {
+		added, err := store.AddedOrder(gitx.New(rs.root, listGitTimeout), paths, since)
+		if err != nil {
+			return nil // the order falls back to the id (SPEC §11.5)
+		}
+		return added
+	})
 	more := 0
 	if limit > 0 && len(sel) > limit {
 		sel, more = sel[:limit], len(sel)-limit
