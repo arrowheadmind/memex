@@ -1,0 +1,7 @@
+This complete journal entry records shell tests such as [[ -f x ]] and [[links]], which are plain text.
+
+```
+[[tasks/gone-entry]]
+```
+
+The surrounding explanation supplies enough useful content for the entry and keeps the example in code excluded, `[[tasks/gone-entry]]` too.

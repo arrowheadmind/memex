@@ -20,7 +20,7 @@ warning.
 
 1. TARGET is the id of an entry: resolved.
 2. Exactly one entry has TARGET in its `aliases`: resolved, with a `W-ALIAS-LINK` warning
-   that suggests the id.
+   that suggests the id; `new journal` and `capture` refuse it in a journal body.
 3. TARGET looks like an id but no entry has it, or it is an alias of several entries:
    `E-LINK`.
 4. Anything else is plain text. When it is shaped like a link (only ASCII letters, digits,
@@ -29,7 +29,8 @@ warning.
    removing a type directory (`tasks/`) and `.md`, when that is an id or the alias of one
    entry, or the capped id of an id written out beyond 120 characters. Link
    that id, or put the text in backticks if it is not a link. `[[ -f x ]]`, `[[:space:]]`
-   and `[[links]]` are not reported.
+   and `[[links]]` are not reported. `new journal` and `capture` refuse a body with such a
+   link, as they refuse an alias link, because a journal body cannot change once committed.
 
 Field references (`parent`, `sources`, `superseded_by`) must be ids; aliases are not accepted
 there, though `memex set` resolves an alias or a path to the id for you.

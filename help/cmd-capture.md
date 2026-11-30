@@ -90,8 +90,10 @@ nothing to commit
   refusal line. Shorten it and retry; nothing was created.
 - Do not write the lesson into a tool's own memory file instead; capture it here, where every
   tool and the next session find it.
-- Linking an alias in a journal body (`[[notes/x.md]]`): it is refused, because the body cannot
-  change once committed; link the id the message gives.
+- Linking an alias in a journal body (`[[notes/x.md]]`), or writing a `[[…]]` shaped like a
+  link that names no entry (`[[tasks/<id>]]`, `[[<id>.md]]`): it is refused, because the body
+  cannot change once committed; link the id the message gives, or put the text in backticks
+  if it is not a link.
 - Capturing from outside a repository without `--repo` in a store whose `memex.toml` has
   `require_repos = true`: refused (exit 1, nothing changed), with a second line listing the
   repositories of the configured `workspace`. Retry with `--repo <name>`, or with `--no-repo`

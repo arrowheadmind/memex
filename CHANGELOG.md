@@ -4,6 +4,15 @@ Notable changes to memex, newest first. The version is the git tag (IMPLEMENTATI
 "Packaging"); a build that is not a release reports `0.0.0-dev`. A change to the shape of
 text output is an interface change and is listed under "Changed output" (SPEC.md §17.3).
 
+## Unreleased
+
+### Changed
+
+- `new journal` and `capture` refuse a body with a `[[…]]` shaped like a link that names no
+  entry (what `check` reports as `W-BROKEN-LINK`), as they refuse an alias link, with one line
+  per link naming the entry meant when it is found: a journal body cannot be corrected once
+  it is committed. Other types and `import` are not checked.
+
 ## 0.6.0 (2026-11-25)
 
 ### Added

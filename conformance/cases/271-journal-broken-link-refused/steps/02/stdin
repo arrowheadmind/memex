@@ -1,0 +1,5 @@
+This opening line carries enough useful words to make the complete journal body substantial.
+First [[tasks/gone-entry]] link names nothing that exists in the store.
+More generic context keeps the entry useful, and `[[tasks/gone-entry]]` in code is ignored.
+Another line separates the findings, and [[former-target]] resolves through an alias.
+Second [[journal/2026-01-15-two-broken-links]] link names the entry being written.

@@ -1,0 +1,4 @@
+memex: [[tasks/gone-entry]] on line 2 of the body names no entry; a journal body cannot change once it is committed, so link the id of an entry, or put it in backticks if it is not a link
+memex: [[former-target]] on line 4 of the body resolves through an alias; a journal body cannot change once it is committed, so link [[2026-01-10-target]] instead
+memex: [[journal/2026-01-15-two-broken-links]] on line 5 of the body names no entry; a journal body cannot change once it is committed, so link [[2026-01-15-two-broken-links]] instead
+memex: refused: the result would not validate; nothing was changed

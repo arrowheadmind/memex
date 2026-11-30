@@ -1,0 +1,10 @@
+new
+journal
+--title
+Plain text brackets
+--summary
+Text that is not shaped like a link is kept.
+--body
+-
+--keyword
+test

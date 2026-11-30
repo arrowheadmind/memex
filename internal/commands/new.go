@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/arrowheadmind/memex/internal/check"
 	"github.com/arrowheadmind/memex/internal/config"
 	"github.com/arrowheadmind/memex/internal/entry"
 	"github.com/arrowheadmind/memex/internal/gitx"
@@ -209,16 +210,33 @@ type prepared struct {
 
 func (p *prepared) data() []byte { return []byte(entry.Render(p.fields, p.body)) }
 
-type aliasLinkRefusal struct {
+// linkRefusal is a link a new journal body may not hold (SPEC §11.2 step 7): one that
+// resolves through an alias (id is its target), or, when broken is set, one shaped like a link
+// that names no entry (id is the entry meant, or "").
+type linkRefusal struct {
 	target string
 	line   int
 	id     string
+	broken bool
 }
 
-// journalAliasLinks returns the links that would resolve through exactly one alias in the
-// prospective store. ID resolution wins, and links.Extract supplies the fenced-code and
-// inline-code exclusions and body order of SPEC §6 and §11.2.
-func journalAliasLinks(p *prepared, entries []*store.Entry) []aliasLinkRefusal {
+func (r linkRefusal) message() string {
+	const why = "a journal body cannot change once it is committed"
+	switch {
+	case !r.broken:
+		return fmt.Sprintf("memex: [[%s]] on line %d of the body resolves through an alias; %s, so link [[%s]] instead", r.target, r.line, why, r.id)
+	case r.id != "":
+		return fmt.Sprintf("memex: [[%s]] on line %d of the body names no entry; %s, so link [[%s]] instead", r.target, r.line, why, r.id)
+	default:
+		return fmt.Sprintf("memex: [[%s]] on line %d of the body names no entry; %s, so link the id of an entry, or put it in backticks if it is not a link", r.target, r.line, why)
+	}
+}
+
+// journalLinkRefusals returns, in body order, the links that would resolve through exactly
+// one alias in the prospective store and those that would be W-BROKEN-LINK there. ID
+// resolution wins, and links.Extract supplies the fenced-code and inline-code exclusions and
+// body order of SPEC §6 and §11.2.
+func journalLinkRefusals(p *prepared, entries []*store.Entry) []linkRefusal {
 	if p.typ.Name != "journal" {
 		return nil
 	}
@@ -234,10 +252,16 @@ func journalAliasLinks(p *prepared, entries []*store.Entry) []aliasLinkRefusal {
 		aliases[a] = append(aliases[a], p.id)
 	}
 	refs, _ := links.Extract(p.body)
-	var out []aliasLinkRefusal
+	var out []linkRefusal
 	for _, r := range refs {
-		if !ids[r.Target] && len(aliases[r.Target]) == 1 {
-			out = append(out, aliasLinkRefusal{target: r.Target, line: r.Line, id: aliases[r.Target][0]})
+		switch {
+		case ids[r.Target]:
+		case len(aliases[r.Target]) == 1:
+			out = append(out, linkRefusal{target: r.Target, line: r.Line, id: aliases[r.Target][0]})
+		case len(aliases[r.Target]) > 1, slug.ValidID(r.Target):
+			// E-LINK, refused by validation itself.
+		case links.Shaped(r.Target):
+			out = append(out, linkRefusal{target: r.Target, line: r.Line, id: check.Meant(r.Target, ids, aliases), broken: true})
 		}
 	}
 	return out
@@ -460,11 +484,11 @@ func New(e *Env, o NewOptions) (int, *UsageError) {
 		p.fields["repos"] = []string{}
 	}
 	files := []write.File{{Path: p.path, Data: p.data(), Check: true}}
-	aliasLinks := journalAliasLinks(p, entries)
-	if err := write.Validate(w.root, w.today, files); err != nil || len(aliasLinks) > 0 {
+	refusals := journalLinkRefusals(p, entries)
+	if err := write.Validate(w.root, w.today, files); err != nil || len(refusals) > 0 {
 		w.end(nil)
-		for _, a := range aliasLinks {
-			fmt.Fprintf(w.e.Stderr, "memex: [[%s]] on line %d of the body resolves through an alias; a journal body cannot change once it is committed, so link [[%s]] instead\n", a.target, a.line, a.id)
+		for _, r := range refusals {
+			fmt.Fprintln(w.e.Stderr, r.message())
 		}
 		if err != nil {
 			ve, ok := err.(*write.ValidationError)

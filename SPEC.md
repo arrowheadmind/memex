@@ -64,6 +64,7 @@ implements it and passes its conformance cases. Nothing Planned may be described
 | 7 `W-NO-REPO` names `set <id> repos=[]` | Implemented |
 | 5.3 An empty array element is an error | Implemented |
 | 6, 7 `W-BROKEN-LINK` | Implemented |
+| 11.2 A new journal body with a broken link is refused at validation | Implemented |
 | 9.3 A bare `save` with several changes is refused without `--all` | Implemented |
 | 4 `stale_days` in the manifest | Implemented |
 | 5.3 `due` and `due_when` | Implemented |
@@ -568,7 +569,8 @@ beyond the length cap of §5.4, a former name) and is reported with a warning,
 error because the shape is a guess about text that this section makes plain, and because a
 store that already holds such links must still accept edits: the pre-commit hook refuses
 errors (§7), and `--staged` checks every staged entry whole. In a journal entry whose body is
-locked it is an immutable finding (§7).
+locked it is an immutable finding (§7); `new journal` and `capture` refuse a body with such a
+link (§11.2).
 
 The warning names the entry that was meant when one is found, in order:
 1. TARGET, with a leading type directory of §4 and its `/` removed (`tasks/`, …) and then a
@@ -1424,12 +1426,18 @@ one result:
    step 5 describes.
    For a journal entry (`new journal`, `capture`,
    `capture --from`), validation also refuses a body with a link that resolves through an
-   alias (§6 resolution step 2). Links are resolved against the store as it would be after
+   alias (§6 resolution step 2), and a body with a link shaped like a link that names no
+   entry (§6, broken links: the cases `check` reports as `W-BROKEN-LINK`). Links are resolved against the store as it would be after
    the write: the store's entries as read after step 2 plus the new entry, its own `--alias`
    values included, so a body that links the new entry's own alias is refused too; links in
    fenced code blocks and inline code spans are ignored, as in §6. It is a validation failure
    like any other (§9.1 step 5): standard error gets one line per such link, in body order,
+   for an alias link
    `memex: [[<target>]] on line <line> of the body resolves through an alias; a journal body cannot change once it is committed, so link [[<target id>]] instead`,
+   for a broken link whose entry meant §6 finds (in the same prospective store)
+   `memex: [[<target>]] on line <line> of the body names no entry; a journal body cannot change once it is committed, so link [[<target id>]] instead`,
+   and for one without it
+   `memex: [[<target>]] on line <line> of the body names no entry; a journal body cannot change once it is committed, so link the id of an entry, or put it in backticks if it is not a link`,
    where `<line>` counts the normalized body's lines from 1; then every error finding of the
    validation, as §9.1 step 5 prints them (an unresolved `[[…]]` is its `E-LINK` line); then
    the line `memex: refused: the result would not validate; nothing was changed`. Standard
@@ -1438,7 +1446,7 @@ one result:
    refuse is the no-op), also for a journal written before this rule; a fresh entry is refused
    before anything is written, the one point where the link can still be corrected cheaply. A
    short body is already refused at step 4 by the content measure, so these commands can
-   create neither `W-SHORT-BODY` nor `W-ALIAS-LINK` in a new journal. Other types are not checked
+   create none of `W-SHORT-BODY`, `W-ALIAS-LINK` and `W-BROKEN-LINK` in a new journal. Other types are not checked
    (their bodies can be edited), nor is `import` (§13), whose journals keep what the source
    held.
 

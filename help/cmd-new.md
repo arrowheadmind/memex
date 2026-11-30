@@ -87,8 +87,10 @@ exit 1
   nothing was changed`. Fix the named field and retry; nothing was created.
 - The same title twice on one day is refused when the body differs: read the existing entry
   (`memex show <path>`) or choose a more specific title.
-- Linking an alias in a journal body (`[[notes/x.md]]`): it is refused, because the body cannot
-  change once committed; link the id the message gives.
+- Linking an alias in a journal body (`[[notes/x.md]]`), or writing a `[[…]]` shaped like a
+  link that names no entry (`[[tasks/<id>]]`, `[[<id>.md]]`): it is refused, because the body
+  cannot change once committed; link the id the message gives, or put the text in backticks
+  if it is not a link.
 - Writing from outside a repository without `--repo` in a store whose `memex.toml` has
   `require_repos = true`: refused (exit 1, nothing changed) after the `exists` check, with a
   second line listing the repositories of the configured `workspace` (the git top-level

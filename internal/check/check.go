@@ -53,7 +53,10 @@ type checker struct {
 	files    []*parsed
 	byID     map[string][]*parsed
 	byAlias  map[string][]*parsed
-	locked   map[string]bool
+	// meantIDs and meantAliases are byID and byAlias by id, built on first use by meant.
+	meantIDs     map[string]bool
+	meantAliases map[string][]string
+	locked       map[string]bool
 	// requireRepos is the manifest's require_repos (SPEC §4): W-NO-REPO is reported.
 	requireRepos bool
 	// staleDays is the manifest's stale_days (SPEC §4): W-OPEN-STALE's threshold, 0 for off.
@@ -302,27 +305,45 @@ func (c *checker) brokenLink(p *parsed, target string, line int) {
 	}
 }
 
-// meant returns the id of the entry a broken link means, or "" (SPEC §6 broken links): the
+// meant returns the id of the entry a broken link means, or "" (SPEC §6 broken links).
+func (c *checker) meant(target string) string {
+	if c.meantIDs == nil {
+		c.meantIDs = map[string]bool{}
+		for id := range c.byID {
+			c.meantIDs[id] = true
+		}
+		c.meantAliases = map[string][]string{}
+		for a, owners := range c.byAlias {
+			for _, o := range owners {
+				c.meantAliases[a] = append(c.meantAliases[a], o.ID)
+			}
+		}
+	}
+	return Meant(target, c.meantIDs, c.meantAliases)
+}
+
+// Meant returns the id of the entry a broken link means, or "" (SPEC §6 broken links): the
 // target without a type directory prefix and a .md suffix is an id or a single alias; else,
 // when that is an id written out beyond the length cap, the one id the cap could have made.
-func (c *checker) meant(target string) string {
+// ids holds every id of the store; aliases maps an alias to the id of each entry that has it.
+func Meant(target string, ids map[string]bool, aliases map[string][]string) string {
 	t := target
 	if dir, rest, ok := strings.Cut(t, "/"); ok && spec.LookupDirectory(dir) != nil {
 		t = rest
 	}
 	t = strings.TrimSuffix(t, ".md")
-	if len(c.byID[t]) > 0 {
+	if ids[t] {
 		return t
 	}
-	if owners := c.byAlias[t]; len(owners) == 1 {
-		return owners[0].ID
+	if owners := aliases[t]; len(owners) == 1 {
+		return owners[0]
 	}
 	if len(t) <= slug.MaxIDLength || !slug.IDShaped(t) {
 		return ""
 	}
 	prefix := strings.TrimRight(t[:111], "-") + "-"
 	found := ""
-	for id := range c.byID {
+	for id := range ids {
 		if len(id) == len(prefix)+8 && strings.HasPrefix(id, prefix) && lowerHex(id[len(prefix):]) {
 			if found != "" {
 				return ""
