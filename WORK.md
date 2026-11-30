@@ -47,9 +47,10 @@ Rules of the ledger:
 
 Open items for later blocks:
 
-- B6: capture's `--title`, `--summary` and `--body` are marked optional in `internal/spec`,
-  because `capture --from PATH` makes them so. Decide how `help --json` expresses
-  "required unless --from".
+- B6, closed: capture's `--title`, `--summary` and `--body` are marked optional in
+  `internal/spec`, because `capture --from PATH` makes them so; `help --json` gives them
+  `"required": "unless --from"` (SPEC §16.7, since 351ff88, 2026-10-14; pinned by
+  `cmd/memex/help_json_test.go`, W-152).
 - B6: preflight's "search options" are taken to exclude `--json`, because SPEC defines no
   preflight JSON shape although §17.3 says every command that prints data accepts `--json`.
 - B6: option summaries are Go code in `internal/spec`, so another implementation would have to
