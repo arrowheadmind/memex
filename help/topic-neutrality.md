@@ -34,11 +34,13 @@ when the tool changes. memex keeps knowledge in one place and makes the rule mec
 
 `memex check --workspace` walks the `workspace` of the config file (`workspace = "~/src"`),
 down to depth 4 (`~/src/a/b/c/d`), without entering `.git`, `node_modules`, `vendor`,
-`.worktrees`, the store, or any symbolic link to a directory. In each directory it visits:
+`.worktrees`, the store, another memex store (a directory holding a `memex.toml`), or any
+symbolic link to a directory. In each directory it visits:
 
 - `CLAUDE.md`, `CLAUDE.local.md`, `.claude/CLAUDE.md`, `AGENTS.md` and `GEMINI.md` must be the
-  pointer line naming this store (`~/memex-store` and its absolute path are the same pointer);
-  anything else, a symbolic link included, is `E-POINTER`.
+  pointer line naming this store (`~/memex-store` and its absolute path are the same pointer)
+  or another memex store, so a workspace can hold the repositories of two stores, each
+  pointing at its own; anything else, a symbolic link included, is `E-POINTER`.
 - A git repository (a directory with a `.git` entry) with neither `CLAUDE.md` nor `AGENTS.md`
   is `W-NO-POINTER`; `memex init --pointers <dir>` fixes it.
 
@@ -51,7 +53,8 @@ Every regular, non-empty file at these places is a leak, `W-LEAK` in `check --wo
 
 - `~/.claude/projects/*/memory/**` (every file, at any depth)
 - `~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md`, unless the file is
-  exactly the pointer line, which makes it that tool's global pointer
+  exactly the pointer line (to this store or another), which makes it that tool's global
+  pointer
 - in each workspace directory the pointer check visits: `.cursorrules`, `.cursor/rules/**`,
   `.claude/rules/**`, `.github/copilot-instructions.md`, `.windsurfrules`
 

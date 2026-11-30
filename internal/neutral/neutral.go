@@ -59,6 +59,28 @@ func IsPointer(content, root, home string) bool {
 	return err1 == nil && err2 == nil && filepath.Clean(got) == filepath.Clean(want)
 }
 
+// IsStore reports whether dir is the root of a memex store: it holds a regular memex.toml
+// (SPEC §4, §12 rule 2: another store in the workspace).
+func IsStore(dir string) bool {
+	info, err := os.Lstat(filepath.Join(dir, "memex.toml"))
+	return err == nil && info.Mode().IsRegular()
+}
+
+// pointerOK reports whether content is the pointer line naming the store, or naming another
+// memex store: a workspace can hold the repositories of several stores, each pointing at its
+// own (SPEC §12 rule 2).
+func (s Scan) pointerOK(content string) bool {
+	if IsPointer(content, s.Store, s.Home) {
+		return true
+	}
+	m := pointerPattern.FindStringSubmatch(content)
+	if m == nil {
+		return false
+	}
+	p, err := config.Expand(m[1], s.Home)
+	return err == nil && filepath.IsAbs(p) && IsStore(filepath.Clean(p))
+}
+
 // Scan is one run of the §12 scans.
 type Scan struct {
 	Home      string // "" when HOME is unset: the home locations are skipped
@@ -67,8 +89,8 @@ type Scan struct {
 }
 
 // scanDirs lists the directories the workspace scan visits: the workspace and every
-// directory below it to MaxDepth, without entering excluded names, symbolic links or the
-// store itself, in path order.
+// directory below it to MaxDepth, without entering excluded names, symbolic links, the
+// store itself or another memex store, in path order.
 func (s Scan) scanDirs() []string {
 	if s.Workspace == "" {
 		return nil
@@ -97,6 +119,9 @@ func (s Scan) scanDirs() []string {
 				if info, err := os.Lstat(p); err == nil && os.SameFile(info, storeInfo) {
 					continue
 				}
+			}
+			if IsStore(p) {
+				continue
 			}
 			walk(p, depth+1)
 		}
@@ -158,7 +183,7 @@ func (s Scan) Pointers() []store.Finding {
 				out = append(out, store.Finding{Path: p, Code: "E-POINTER", Message: "is not a regular file; delete it"})
 			default:
 				data, err := os.ReadFile(p)
-				if err == nil && IsPointer(string(data), s.Store, s.Home) {
+				if err == nil && s.pointerOK(string(data)) {
 					continue
 				}
 				msg := "is not the pointer to this store; move any knowledge with memex capture --from " + p + ", then "
@@ -205,7 +230,7 @@ func (s Scan) Leaks() []string {
 		}
 		for _, name := range homeFiles {
 			p := filepath.Join(s.Home, filepath.FromSlash(name))
-			if data, err := os.ReadFile(p); err == nil && IsPointer(string(data), s.Store, s.Home) {
+			if data, err := os.ReadFile(p); err == nil && s.pointerOK(string(data)) {
 				continue
 			}
 			add(p)

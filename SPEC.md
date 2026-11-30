@@ -79,6 +79,7 @@ implements it and passes its conformance cases. Nothing Planned may be described
 | 11.18 `due` reports what it skips, escapes control characters, labels hints as guesses | Implemented |
 | 11.19 `migrate` | Implemented |
 | 11.5 `list` orders same-day entries by the commit that added them | Implemented |
+| 12 Pointers to another store, and another store in the workspace | Implemented |
 
 ---
 
@@ -2130,11 +2131,20 @@ the tool changes.
    `CLAUDE.local.md`, `.claude/CLAUDE.md`, `AGENTS.md` or `GEMINI.md` under the workspace whose
    content differs, and `W-NO-POINTER <dir>` for every git top-level directory under the
    workspace that has no `CLAUDE.md` and no `AGENTS.md`.
+   - **Other stores.** A workspace can hold the repositories of several stores (one per
+     audience), each repository pointing at its own. A pointer file whose content is the
+     pointer line naming another memex store is not `E-POINTER`: its path, after §3.1
+     expansion, is absolute and names a directory that holds a regular file `memex.toml`
+     (§4). A pointer line naming a directory that is not a store is still `E-POINTER`. Such a
+     store's root is not entered (rule 2's list below), so it gets no `W-NO-POINTER` and its
+     files are not scanned for leaks, as for the store itself. The same pointer line is the
+     tool's global pointer in rule 3.
    - The scan reaches depth 4: it visits the workspace itself (depth 0) and every directory
      below it down to depth 4 (`<workspace>/a/b/c/d`), and looks up the names above, and those
      of rule 3, relative to each directory it visits.
-   - It does not enter `.git`, `node_modules`, `vendor`, `.worktrees` or the store itself (the
-     same directory, compared by device and inode).
+   - It does not enter `.git`, `node_modules`, `vendor`, `.worktrees`, the store itself (the
+     same directory, compared by device and inode) or another memex store (a directory that
+     holds a regular file `memex.toml`).
    - It does not follow symlinks: a symbolic link to a directory is not visited, and a pointer
      file name that is a symbolic link is `E-POINTER`, because its content is a link and
      writing a pointer through it would change the link's target.
@@ -2170,8 +2180,8 @@ the tool changes.
    `**` is every file below the directory, at any depth, without following symbolic links or
    entering the names rule 2 excludes; a symbolic link is not a regular file. The three
    single files under the home directory are each tool's global instructions file: one whose
-   content is the pointer line naming the store (compared as in rule 2) is that tool's pointer,
-   not a leak. Paths are absolute, each listed once, in code-point order. The home locations
+   content is the pointer line naming the store or another memex store (compared as in rule
+   2) is that tool's pointer, not a leak. Paths are absolute, each listed once, in code-point order. The home locations
    are skipped when `HOME` is unset, and the workspace ones when no workspace is configured.
 
    `doctor` prints the same findings as `LEAK <path>` lines (§11.13); the two spellings name

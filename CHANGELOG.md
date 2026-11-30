@@ -8,6 +8,13 @@ text output is an interface change and is listed under "Changed output" (SPEC.md
 
 ### Changed
 
+- `check --workspace` accepts a pointer file that names another memex store (a directory
+  holding `memex.toml`) and does not enter another store in the workspace, so a workspace
+  with two stores no longer reports `E-POINTER` for the other store's repositories and
+  `W-NO-POINTER` for the other store itself. The leak scan and `doctor` accept such a pointer
+  as a tool's global pointer too. A pointer to a directory that is not a store is still
+  `E-POINTER`.
+
 - `memex list` orders entries created on the same day by the commit that added each file,
   newest first (an entry not yet committed first), then by id, instead of by id alone, which
   is the title: the newest of two same-day handovers now lists first. It reads one `git log`
