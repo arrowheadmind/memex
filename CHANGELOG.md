@@ -8,6 +8,12 @@ text output is an interface change and is listed under "Changed output" (SPEC.md
 
 ### Changed
 
+- `check`'s `W-SECRET` reports a token with a known issuer prefix (GitHub's `ghp_`,
+  `github_pat_` and the rest, every GitLab prefix such as `glpat-`, Slack's `xoxb-` and
+  `xoxp-`, and `sk-` for OpenAI and Anthropic keys) without a credential word on the line,
+  and no longer reports a URL or file path (`/api/v1/repos/Owner/repo/actions/runs/1234`)
+  as a base64 run. The `password=`, `token=` and `secret=` rule is unchanged.
+
 - `check --workspace` accepts a pointer file that names another memex store (a directory
   holding `memex.toml`) and does not enter another store in the workspace, so a workspace
   with two stores no longer reports `E-POINTER` for the other store's repositories and

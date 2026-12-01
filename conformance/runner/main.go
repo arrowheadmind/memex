@@ -773,6 +773,9 @@ func compareTrees(want, got string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	for n, f := range w {
+		w[n] = fileInfo{unjoin(f.data), f.exec}
+	}
 	g, err := treeFiles(got, true)
 	if err != nil {
 		return nil, err
@@ -835,6 +838,7 @@ func copyTree(src, dst string) error {
 		if err != nil {
 			return err
 		}
+		data = unjoin(data)
 		mode := fs.FileMode(0o644)
 		if info.Mode()&0o111 != 0 {
 			mode = 0o755
@@ -845,6 +849,15 @@ func copyTree(src, dst string) error {
 		return os.Chmod(target, mode) // an overlay may replace a file of another mode
 
 	})
+}
+
+// joinMarker is deleted from every file the runner copies from a case and from expect/store/
+// (SPEC §15), so that a fixture can hold a token-shaped line, split by the marker, without the
+// repository holding the token itself.
+const joinMarker = "<JOIN>"
+
+func unjoin(data []byte) []byte {
+	return bytes.ReplaceAll(data, []byte(joinMarker), nil)
 }
 
 func exists(path string) bool {

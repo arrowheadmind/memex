@@ -75,7 +75,7 @@ func TestRunAllAgainstFake(t *testing.T) {
 
 	c := filepath.Join(cases, "002-write")
 	writeFile(t, filepath.Join(c, "store/memex.toml"), "format = 1\n", 0o644)
-	writeFile(t, filepath.Join(c, "store/rules/old.md"), "old\n", 0o644)
+	writeFile(t, filepath.Join(c, "store/rules/old.md"), "o<JOIN>ld\n", 0o644)
 	writeFile(t, filepath.Join(c, "store/.githooks/pre-commit"), "#!/bin/sh\nexit 0\n", 0o755)
 	writeFile(t, filepath.Join(c, "steps/01/cmd"), "write\n", 0o644)
 	writeFile(t, filepath.Join(c, "steps/01/expect/stdout"), "committed <SHA7>, no upstream\n", 0o644)
@@ -95,7 +95,7 @@ func TestRunAllAgainstFake(t *testing.T) {
 	writeFile(t, filepath.Join(o, "store/memex.toml"), "format = 1\n", 0o644)
 	writeFile(t, filepath.Join(o, "store/rules/old.md"), "old\n", 0o644)
 	writeFile(t, filepath.Join(o, "steps/01/store/rules/old.md"), "edited\n", 0o644)
-	writeFile(t, filepath.Join(o, "steps/01/store/rules/added.md"), "added\n", 0o644)
+	writeFile(t, filepath.Join(o, "steps/01/store/rules/added.md"), "add<JOIN>ed\n", 0o644)
 	writeFile(t, filepath.Join(o, "steps/01/store/.remove"), "memex.toml\n", 0o644)
 	writeFile(t, filepath.Join(o, "steps/01/git"), "add\n-A\n\ncommit\n-q\n-m\nedit\n\nnot-a-command\n", 0o644)
 	writeFile(t, filepath.Join(o, "steps/01/cmd"), "version\n", 0o644)
@@ -137,6 +137,32 @@ func TestRunAllAgainstFake(t *testing.T) {
 		if !strings.Contains(out, want) {
 			t.Errorf("output lacks %q:\n%s", want, out)
 		}
+	}
+}
+
+// TestJoinMarker: <JOIN> is deleted from the files the runner copies and from expect/store/,
+// and a store file that still holds it differs (SPEC §15).
+func TestJoinMarker(t *testing.T) {
+	dir := t.TempDir()
+	src, dst, want := filepath.Join(dir, "src"), filepath.Join(dir, "dst"), filepath.Join(dir, "want")
+	writeFile(t, filepath.Join(src, "rules/a.md"), "gh<JOIN>p_x <JOIN><JOIN>y\n", 0o644)
+	if err := copyTree(src, dst); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(filepath.Join(dst, "rules/a.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "ghp_x y\n" {
+		t.Errorf("copied %q, want %q", got, "ghp_x y\n")
+	}
+	writeFile(t, filepath.Join(want, "rules/a.md"), "ghp<JOIN>_x y\n", 0o644)
+	if p, err := compareTrees(want, dst); err != nil || len(p) != 0 {
+		t.Errorf("compareTrees = %v, %v; want no problems", p, err)
+	}
+	writeFile(t, filepath.Join(dst, "rules/a.md"), "ghp<JOIN>_x y\n", 0o644)
+	if p, err := compareTrees(want, dst); err != nil || len(p) != 1 {
+		t.Errorf("compareTrees on an unjoined store = %v, %v; want one problem", p, err)
 	}
 }
 
