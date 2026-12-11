@@ -9,7 +9,8 @@ Rules of engagement for a language-model agent, as imperatives.
   your four words matched, not that the entry is about your task. Short common words (`the`,
   `on`) count too, so query with content words. `weak results: …` after the results means even
   the top hit matched under half your words: assume nothing relevant exists, or retry with others.
-- Open an entry with `memex show <path>`; to edit it with other tools, use `$MEMEX_STORE/<path>`.
+- Open an entry with `memex show <path>`. Read a long one with `memex show <id> --path`: open the
+  file it prints, whole. To edit an entry with other tools, use `$MEMEX_STORE/<path>`.
 - In a session-start hook with no task text, run `memex preflight --max-chars 4000`.
 
 ## Searching
@@ -52,9 +53,8 @@ Rules of engagement for a language-model agent, as imperatives.
   --body - <<'EOF'` (`--status done` closes it, `--due=<date>` moves its date, `memex due` lists).
 - To correct an entry, edit its file, then `memex save <path>`. `memex set <id> field=value` sets
   frontmatter (`--batch FILE` for many); closing or reopening a task or plan needs a new summary.
-- To replace a rule or decision, supersede it: create the new entry, then
-  `memex set <old> status=superseded superseded_by=<new>`. Journal bodies are immutable:
-  capture the correction, then supersede the old journal likewise.
+- To replace a rule or decision, create the new entry, then `memex set <old> status=superseded
+  superseded_by=<new>`. Journal bodies are immutable: capture a correction, supersede the old one.
 - Link entries as `[[<id>]]` (the filename without `.md`), not prose paths; `check` flags breaks.
 - Never write knowledge into a coding tool's own memory or rules files (`~/.claude/…`,
   `.cursorrules`, …). Knowledge lives in the store only.

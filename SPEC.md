@@ -82,6 +82,7 @@ implements it and passes its conformance cases. Nothing Planned may be described
 | 12 Pointers to another store, and another store in the workspace | Implemented |
 | 7 `W-SECRET`: known token prefixes; a path is not a base64 run | Implemented |
 | 15 `<JOIN>` in a case's files, so that no fixture holds a literal token | Implemented |
+| 11.6 `show --path` | Implemented |
 
 ---
 
@@ -1560,7 +1561,7 @@ The JSON shape is the same with or without `--fields`. An entry that cannot be p
 ### 11.6 `show`
 
 ```
-memex show ID… [--json]
+memex show ID… [--path] [--json]
 ```
 
 For each ID (an id, path or alias, §10), prints the entry file verbatim, then:
@@ -1594,6 +1595,19 @@ give an id`, then its holders as `  candidate:` lines. An entry that cannot be p
 "links":{"cited_by":[],"supersedes":[],"children":[],"links_to":[],"linked_from":[]}}]}`,
 where `frontmatter` holds the §5.3 fields present, in canonical order, with dates as
 `YYYY-MM-DD` strings, and every `links` array holds ids.
+
+**`--path`** prints where the entry's file is and how large it is, and nothing of its contents:
+one line per entry found, in the order given, with no links and no `---` between entries:
+
+```
+<absolute path> (<N> bytes)
+```
+
+The path is the store root (§3.1) joined with the entry's path, and `N` is the size of the file in
+bytes. A reader whose tools cut a long command output opens the file instead. An ID that names
+no entry and an entry that cannot be parsed behave as without `--path`. With `--json`:
+`{"entries":[{"id":"…","type":"…","path":"…","file":"…","bytes":N}]}`, where `path` is relative to
+the store root, as everywhere, and `file` is the absolute path.
 
 ### 11.7 `set`
 
@@ -2895,7 +2909,7 @@ cases.
 - **Bounded output.** Every command that can print an unbounded amount has a bound by
   default: `search` has `--limit` (`search_limit`), `preflight` has `--max-chars`, `list` has
   `--limit` (`list_limit`) and `--fields`, and `check` has `--limit` and `--errors-only`.
-  `show` prints whole entries, which the caller chose.
+  `show` prints whole entries, which the caller chose, or with `--path` one line for each.
 - **No filler.** No banners, no decorative output, no repeated headers, and no "success!"
   lines beyond the outcome line.
 - **Triage before reading.** Results show title, summary and a one-line snippet, enough to
@@ -2915,7 +2929,9 @@ cases.
 - **Exit codes carry meaning** (§10). An agent can branch on the code without parsing text.
 - **Paths are relative to the store root,** and the root is printed once, so an agent can use
   its own file tools. Every place that takes an id also takes that path (§10), so what memex
-  prints can be pasted back without transformation.
+  prints can be pasted back without transformation. The one command that prints entries'
+  absolute paths is `show --path` (§11.6): its output is for opening the file, from any directory
+  and with a tool that knows nothing of the store.
 - **Partial matches are labeled.** Every search result says which query items it matched
   (§8.5).
 

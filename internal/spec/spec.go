@@ -298,10 +298,13 @@ var Commands = []Command{
 		ExitCodes: []int{ExitOK, ExitUsage},
 	},
 	{
-		Name:        "show",
-		Summary:     "Print entries with their links",
-		Usage:       "memex show ID… [--json]",
-		Options:     []Option{optJSON},
+		Name:    "show",
+		Summary: "Print entries with their links",
+		Usage:   "memex show ID… [--path] [--json]",
+		Options: []Option{
+			{Name: "--path", Summary: "Print only each entry's absolute file path and size in bytes"},
+			optJSON,
+		},
 		Positionals: []Positional{{Name: "ID", Repeatable: true, Required: true}},
 		ExitCodes:   []int{ExitOK, ExitFailure, ExitUsage},
 	},

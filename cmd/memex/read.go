@@ -133,7 +133,7 @@ func runShow(env *commands.Env, a *args, cmdErr func(string) *usageError) (int, 
 	if len(a.positionals) == 0 {
 		return 0, cmdErr("missing ID")
 	}
-	return commands.Show(env, commands.ShowOptions{IDs: a.positionals, JSON: a.has("--json")}), nil
+	return commands.Show(env, commands.ShowOptions{IDs: a.positionals, Path: a.has("--path"), JSON: a.has("--json")}), nil
 }
 
 func runPreflight(env *commands.Env, a *args, cmdErr func(string) *usageError) (int, *usageError) {

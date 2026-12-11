@@ -1,6 +1,8 @@
 package commands
 
 import (
+	"fmt"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -15,6 +17,7 @@ import (
 // ShowOptions are the options of `memex show` (SPEC §11.6).
 type ShowOptions struct {
 	IDs  []string
+	Path bool // print where each entry's file is and its size, not its contents
 	JSON bool
 }
 
@@ -104,6 +107,29 @@ func frontmatterJSON(f entry.Fields) jsonx.Object {
 	return obj
 }
 
+// showPaths prints the absolute path and the size in bytes of each entry's file, and nothing
+// of its contents (SPEC §11.6, --path).
+func (e *Env) showPaths(root string, found []*store.Entry, asJSON bool) {
+	items := make(jsonx.Array, len(found))
+	for i, en := range found {
+		file := filepath.Join(root, en.Path)
+		if !asJSON {
+			fmt.Fprintf(e.Stdout, "%s (%d bytes)\n", file, len(en.Data))
+			continue
+		}
+		items[i] = jsonx.Object{
+			{Key: "id", Value: jsonx.String(en.ID)},
+			{Key: "type", Value: jsonx.String(en.Type.Name)},
+			{Key: "path", Value: jsonx.String(en.Path)},
+			{Key: "file", Value: jsonx.String(file)},
+			{Key: "bytes", Value: jsonx.Int(int64(len(en.Data)))},
+		}
+	}
+	if asJSON {
+		e.Stdout.Write(jsonx.Encode(jsonx.Object{{Key: "entries", Value: items}}))
+	}
+}
+
 // Show runs `memex show` (SPEC §11.6). Unknown ids are reported on standard error and exit 1,
 // after the known ones are printed.
 func Show(e *Env, o ShowOptions) int {
@@ -120,6 +146,10 @@ func Show(e *Env, o ShowOptions) int {
 		} else {
 			code = spec.ExitFailure
 		}
+	}
+	if o.Path {
+		e.showPaths(rs.root, found, o.JSON)
+		return code
 	}
 	if o.JSON {
 		items := make(jsonx.Array, len(found))

@@ -6,6 +6,16 @@ text output is an interface change and is listed under "Changed output" (SPEC.md
 
 ## Unreleased
 
+### Added
+
+- `memex show ID… --path` prints one line per entry, `<absolute path> (<N> bytes)`, and nothing
+  of its contents, so that a long entry can be opened as a file where a long command output would
+  be cut. With `--json`: `id`, `type`, `path`, `file` (the absolute path) and `bytes`.
+
+### Changed output
+
+- The usage line of `show` is `memex show ID… [--path] [--json]`.
+
 ### Changed
 
 - `check`'s `W-SECRET` reports a token with a known issuer prefix (GitHub's `ghp_`,

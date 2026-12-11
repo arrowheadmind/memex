@@ -5,7 +5,7 @@ Print entries with their links.
 ## Usage
 
 ```
-memex show ID… [--json]
+memex show ID… [--path] [--json]
 ```
 
 ## Description
@@ -16,17 +16,23 @@ Prints each entry file verbatim, then its relations: `cited by` (entries listing
 `search` and `list` print, or an alias. Several IDs are printed in one call, separated by a
 line `---`, so that reading a handful of entries costs one command.
 
+With `--path` it prints where each file is and its size instead, and nothing of its contents. Use
+it for a long entry when your tools cut long command output: open the file it names.
+
 ## Options
 
 | option | value | default | meaning |
 |---|---|---|---|
-| `--json` | | | Print one JSON object: `entries` with `id`, `type`, `path`, `frontmatter`, `body`, `links` |
+| `--path` | | | Print only each entry's absolute file path and size in bytes |
+| `--json` | | | Print one JSON object: `entries` with `id`, `type`, `path`, `frontmatter`, `body`, `links`; with `--path`, `id`, `type`, `path`, `file` (the absolute path), `bytes` |
 
 ## Output
 
 The file, a blank line, `--- links`, then the relation lines that have entries, as paths. An
 unknown ID exits 1 after the known ones are printed, with `memex: no entry "<id>"` and up to
 three `  candidate: <path>` lines.
+
+With `--path`, one line per entry, in the order given: `<absolute path> (<N> bytes)`.
 
 ## Exit codes
 
@@ -68,6 +74,11 @@ $ memex show 2026-01-07-document-the-restore-tset
 !   candidate: plans/2026-01-08-backup-overhaul.md
 !   candidate: decisions/2026-01-03-use-restic-for-backups.md
 exit 1
+```
+
+```example
+$ memex show 2026-01-07-document-the-restore-test --path
+<STORE>/tasks/2026-01-07-document-the-restore-test.md (396 bytes)
 ```
 
 ## Mistakes to avoid
