@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 # check.sh: every check CI runs (IMPLEMENTATION.md, "Checks in CI"), in order:
-# gofmt, go vet, go test, go build, then the conformance runner against the built binary.
-# Needs go on PATH (on NixOS: nix shell nixpkgs#go_1_27 -c scripts/check.sh).
+# gofmt, go vet, golangci-lint's function rules over .golangci-baseline.tsv (scripts/go-lint-test.sh,
+# then scripts/go-lint.sh), item-number over .item-number-baseline, go test, go build, then the
+# conformance runner against the built binary.
+# Needs go, git and golangci-lint on PATH (`nix develop -c scripts/check.sh` has them).
+# item-number is a command of the operator's machines that no package here provides: without it
+# that check is left out with a note, and in CI (the variable CI is set) it fails.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -11,6 +15,26 @@ if [ -n "$unformatted" ]; then
   exit 1
 fi
 go vet ./...
+
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  command -v golangci-lint >/dev/null || {
+    echo "check.sh: golangci-lint is not on PATH: run nix develop -c scripts/check.sh" >&2
+    exit 1
+  }
+  bash scripts/go-lint-test.sh
+  bash scripts/go-lint.sh
+else
+  echo "golangci-lint: not a git checkout, the function rules not checked"
+fi
+if command -v item-number >/dev/null; then
+  item-number
+elif [ -n "${CI:-}" ]; then
+  echo "check.sh: item-number is not on PATH, and CI needs it" >&2
+  exit 1
+else
+  echo "item-number: not checked: the command is not on PATH (it is on the operator's machines; CI runs it)"
+fi
+
 go test ./...
 go build -o memex ./cmd/memex
 go run ./conformance/runner --memex ./memex

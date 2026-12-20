@@ -16,8 +16,15 @@ The spec and the conformance suite (`conformance/`) are the contract, and nothin
   The path is baked into every import and into `go install`, and changing it after a release
   breaks installs, so it is fixed here before the first line of code. Hosting is not checked
   until someone runs `go install`, by which time the mirror exists.
-- **Checks in CI:** `gofmt -l` must produce no output, plus `go vet ./...` and
-  `go test ./...`.
+- **Checks in CI:** `gofmt -l` must produce no output, plus `go vet ./...`, the two checks below
+  and `go test ./...`.
+- **Function rules:** golangci-lint's `funlen` (60 lines or 40 statements), `gocyclo` (30) and
+  `nestif` (5), at their defaults, tests included. The functions that were over a limit when the
+  rules came are the rows of `.golangci-baseline.tsv`: a new one fails, and so does an old one above
+  its row. After making one shorter, run `scripts/go-lint.sh --lower` and commit the file with it.
+- **No work item's number in a comment:** it goes in the commit message. `item-number`, a command of
+  the operator's machines, holds each file to its row in `.item-number-baseline`; `item-number
+  --lower` lowers a row. CI fails without the command; elsewhere the check is left out with a note.
 
 ## Dependencies
 

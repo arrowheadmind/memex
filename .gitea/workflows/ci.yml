@@ -1,13 +1,14 @@
 name: ci
 
 # One job: enter the repository's own dev environment and run its single check entry point,
-# scripts/check.sh (gofmt, go vet, go test, go build, then the conformance suite). The same
-# command a contributor runs by hand: `nix develop -c scripts/check.sh`.
+# scripts/check.sh (gofmt, go vet, golangci-lint's function rules, item-number, go test, go build,
+# then the conformance suite). The same command a contributor runs by hand:
+# `nix develop -c scripts/check.sh`.
 #
 # Written for a Gitea or Forgejo Actions runner that serves the label `ci` as a host executor
-# with git and nix on its PATH. It needs no secret beyond the per-job token the server mints
-# for the run, scoped read-only below. No `uses:` anywhere: every `uses:` is resolved against
-# an external host before a job exists.
+# with git, nix and item-number on its PATH. It needs no secret beyond the per-job token the
+# server mints for the run, scoped read-only below. No `uses:` anywhere: every `uses:` is
+# resolved against an external host before a job exists.
 #
 # No `paths:` or `branches:` filter, so a completed run exists for every pushed commit.
 
@@ -44,5 +45,8 @@ jobs:
           git -C "$GITHUB_WORKSPACE" checkout --quiet --force "$GITHUB_SHA"
           git -C "$GITHUB_WORKSPACE" clean --quiet -ffdx
 
+      # CI is set here and not left to the runner: with it, check.sh fails without item-number.
       - name: scripts/check.sh in the dev shell
+        env:
+          CI: "true"
         run: nix develop -c scripts/check.sh
