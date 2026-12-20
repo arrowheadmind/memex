@@ -1,0 +1,16 @@
+# golangci-lint: the function rules at the linters' own defaults (funlen: 60 lines or 40
+# statements; gocyclo: 30; nestif: 5), tests like code. scripts/go-lint.sh runs it in the gate
+# and compares each function over a limit with its row in .golangci-baseline.tsv.
+version: "2"
+run:
+  # Two gates may run on one host at once; without this the second one fails on a lock.
+  allow-parallel-runners: true
+linters:
+  default: none
+  enable: [funlen, gocyclo, nestif]
+issues:
+  # Every finding is reported, or the count against the baseline is not whole: by default one a
+  # line, 3 alike and 50 a linter.
+  uniq-by-line: false
+  max-issues-per-linter: 0
+  max-same-issues: 0
