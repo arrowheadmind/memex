@@ -5,7 +5,8 @@
 
   outputs = { self, nixpkgs }:
     let
-      systems = [ "x86_64-linux" "aarch64-linux" "x86_64-darwin" "aarch64-darwin" ];
+      shells = import ./shells.nix;
+      systems = [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ];
       forAll = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
       # A flake cannot see git tags, so the version is set here: a release commit sets it to
       # the tag's version (IMPLEMENTATION.md, "Packaging"); every other build is 0.0.0-dev.
@@ -34,14 +35,15 @@
 
       # Without this, `nix develop` falls back to the package above, whose environment sets
       # GOFLAGS=-mod=vendor although no vendor directory exists outside a build.
-      # What scripts/check.sh needs; jq is for scripts/lint.sh. item-number is a command of the
-      # operator's machines, not in this flake: check.sh needs it in CI only.
+      # Go, golangci-lint and git are the shell's; the rest of what scripts/check.sh needs is here.
+      # item-number is a command of the operator's machines, not in this flake: check.sh needs it
+      # in CI only.
       devShells = forAll (pkgs: {
-        default = pkgs.mkShell {
+        default = shells.go {
+          inherit pkgs;
+          go = pkgs.go_1_27; # the Go the package above is built with
+          # memex's own extras, all for scripts/lint.sh: four linters, and jq to read their output.
           packages = [
-            pkgs.go_1_27
-            pkgs.git
-            pkgs.golangci-lint
             pkgs.ruff
             pkgs.shellcheck
             pkgs.statix

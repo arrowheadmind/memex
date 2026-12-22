@@ -18,6 +18,10 @@ text output is an interface change and is listed under "Changed output" (SPEC.md
 
 ### Changed
 
+- The flake no longer has packages or a dev shell for `x86_64-darwin` (Macs with an Intel
+  processor): the nixpkgs it is pinned to dropped that system. `go build ./cmd/memex` does not
+  depend on it.
+
 - `check`'s `W-SECRET` reports a token with a known issuer prefix (GitHub's `ghp_`,
   `github_pat_` and the rest, every GitLab prefix such as `glpat-`, Slack's `xoxb-` and
   `xoxp-`, and `sk-` for OpenAI and Anthropic keys) without a credential word on the line,
