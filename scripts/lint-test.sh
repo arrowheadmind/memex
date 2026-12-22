@@ -11,6 +11,8 @@ trap 'rm -rf "$w"' EXIT
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 
 sh=$'#!/bin/sh\n' py='import os' unused='{ b, c }: { inherit (b) a; }'
+# In two words, or lint.sh would refuse this file for the comment it looks for.
+off='disable=all'
 row() { printf '%s\t%s\t%s\n' "$@"; } # row FILE RULE COUNT ...
 
 # try DIR NAME pass|fail WORDS BASELINE [ARGUMENT...]: runs lint.sh in DIR, WORDS must be in the
@@ -70,7 +72,7 @@ expect "a ruff.toml that turns a rule off" fail "a.py:1: F401" "" a.py "$py" ruf
 expect "a statix.toml that turns a rule off" fail "a.nix:1: W08" "" a.nix '{ a = (1); }' statix.toml 'disabled = ["useless_parens"]'
 expect "a .shellcheckrc that turns a rule off" fail "a.sh:2: SC2086" "" a.sh "${sh}ls \$1" .shellcheckrc 'disable=SC2086'
 expect "a deadnix skip comment" fail "a.nix:1:# deadnix: skip" "" a.nix $'# deadnix: skip\n'"$unused"
-expect "shellcheck turned off whole" fail "a.sh:2:# shellcheck disable=all" "" a.sh "$sh"$'# shellcheck disable=all\nls $1'
+expect "shellcheck turned off whole" fail "a.sh:2:# shellcheck $off" "" a.sh "$sh# shellcheck $off"$'\nls $1'
 expect "one shellcheck rule turned off" pass "" "" a.sh "$sh"$'# shellcheck disable=SC2086\nls $1'
 expect "Python that does not parse" fail "a.py:1: does not parse" "$(row a.py 'does not parse' 1)" a.py 'def ('
 expect "shell that does not parse" fail "a.sh:2: does not parse" "$(row a.sh 'does not parse' 1)" a.sh "${sh}if"

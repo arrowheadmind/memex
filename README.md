@@ -14,8 +14,8 @@ Pushing a `v*` tag publishes the release page (`.gitea/workflows/release.yml`: t
 section as the body, the Linux binary and its sha256 file attached); for an existing tag, Actions,
 Release, Run workflow with the tag.
 
-**Check:** `scripts/check.sh` (gofmt, go vet, golangci-lint's function rules, item-number, go test,
-build, then the conformance suite against the built binary). With Nix:
+**Check:** `scripts/check.sh` (gofmt, go vet, golangci-lint's function rules, ruff, shellcheck,
+statix, deadnix, item-number, go test, build, then the conformance suite against the built binary). With Nix:
 `nix develop --command scripts/check.sh`. `item-number`, a command of the operator's machines,
 refuses a work item's number in a code comment; it runs in CI, and elsewhere it is left out with a
 note when the command is not there.

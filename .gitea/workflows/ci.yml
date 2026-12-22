@@ -1,9 +1,9 @@
 name: ci
 
 # One job: enter the repository's own dev environment and run its single check entry point,
-# scripts/check.sh (gofmt, go vet, golangci-lint's function rules, item-number, go test, go build,
-# then the conformance suite). The same command a contributor runs by hand:
-# `nix develop -c scripts/check.sh`.
+# scripts/check.sh (gofmt, go vet, golangci-lint's function rules, ruff, shellcheck, statix,
+# deadnix, item-number, go test, go build, then the conformance suite). The same command a
+# contributor runs by hand: `nix develop -c scripts/check.sh`.
 #
 # Written for a Gitea or Forgejo Actions runner that serves the label `ci` as a host executor
 # with git, nix and item-number on its PATH. It needs no secret beyond the per-job token the
