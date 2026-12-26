@@ -41,7 +41,6 @@ internal/commands	TestCheckStaged	funlen	61	lines
 internal/commands	Update	funlen	55	statements
 internal/commands	planFields	funlen	98	statements
 internal/commands	planFields	gocyclo	54	complexity
-internal/config	Load	funlen	46	statements
 internal/entry	ParseFields	funlen	47	statements
 internal/entry	fieldValue	funlen	52	statements
 internal/entry	fieldValue	gocyclo	31	complexity

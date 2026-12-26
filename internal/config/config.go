@@ -125,37 +125,45 @@ func Load(env Env) (*Config, error) {
 		if got := md.Type(k); got != keys[i].kind {
 			return nil, errorf("config file %s: %s must be %s, not %s", c.Path, k, kindName(keys[i].kind), kindName(got))
 		}
-		switch v := raw[k].(type) {
-		case string:
-			switch k {
-			case "store":
-				c.Store = v
-			case "workspace":
-				c.Workspace = v
-			}
-		case bool:
-			switch k {
-			case "sync_on_preflight":
-				c.SyncOnPreflight = v
-			case "record_seen":
-				c.RecordSeen = v
-			}
-		case int64:
-			if v < 1 {
-				return nil, errorf("config file %s: %s must be at least 1, not %d", c.Path, k, v)
-			}
-			n := int(min(v, 1<<31-1))
-			switch k {
-			case "search_limit":
-				c.SearchLimit = n
-			case "list_limit":
-				c.ListLimit = n
-			case "network_timeout":
-				c.NetworkTimeout = n
-			}
+		if err := c.set(k, raw[k]); err != nil {
+			return nil, err
 		}
 	}
 	return c, nil
+}
+
+// set takes one key's value, already of the kind the key wants.
+func (c *Config) set(k string, value any) error {
+	switch v := value.(type) {
+	case string:
+		switch k {
+		case "store":
+			c.Store = v
+		case "workspace":
+			c.Workspace = v
+		}
+	case bool:
+		switch k {
+		case "sync_on_preflight":
+			c.SyncOnPreflight = v
+		case "record_seen":
+			c.RecordSeen = v
+		}
+	case int64:
+		if v < 1 {
+			return errorf("config file %s: %s must be at least 1, not %d", c.Path, k, v)
+		}
+		n := int(min(v, 1<<31-1))
+		switch k {
+		case "search_limit":
+			c.SearchLimit = n
+		case "list_limit":
+			c.ListLimit = n
+		case "network_timeout":
+			c.NetworkTimeout = n
+		}
+	}
+	return nil
 }
 
 func kindName(tomlType string) string {

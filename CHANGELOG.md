@@ -12,10 +12,13 @@ text output is an interface change and is listed under "Changed output" (SPEC.md
   of its contents, so that a long entry can be opened as a file where a long command output would
   be cut. With `--json`: `id`, `type`, `path`, `file` (the absolute path) and `bytes`.
 
-- `preflight` and `show` record each entry they print, one JSON line with the time, the command,
+- The config key `record_seen`, `false` by default. With `record_seen = true`, `preflight` and
+  `show` record each entry they print, one JSON line with the time, the command,
   the entry's path and the store, in `$XDG_STATE_HOME/memex/seen.jsonl` or
-  `~/.local/state/memex/seen.jsonl`: outside the store and never synced. When the file cannot be
-  written, the output and the exit code are as before.
+  `~/.local/state/memex/seen.jsonl`: outside the store and never synced. Above 50 MB the file
+  is renamed to `seen.jsonl.1`, over an older one, and a new one begins. When it cannot be
+  written, the output and the exit code are as before. A memex before this one refuses a config
+  file with this key (exit 2).
 
 ### Changed output
 

@@ -171,7 +171,7 @@ func Show(e *Env, o ShowOptions) int {
 			code = spec.ExitFailure
 		}
 	}
-	defer e.recordSeen("show", rs.root, found)
+	defer e.recordSeen(rs.cfg, "show", rs.root, found)
 	if o.Path {
 		e.showPaths(rs.root, found, o.JSON)
 		return code

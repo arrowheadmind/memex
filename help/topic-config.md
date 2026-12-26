@@ -36,6 +36,7 @@ an unknown key, is exit 2.
 | `search_limit` | integer ≥ 1 | `12` | Default `--limit` for `search` and `preflight` |
 | `list_limit` | integer ≥ 1 | `50` | Default `--limit` for `list` |
 | `network_timeout` | integer ≥ 1 | `20` | Seconds allowed for each `git fetch`, `pull` or `push` |
+| `record_seen` | boolean | `false` | `preflight` and `show` record which entries they printed, in a local file (below) |
 
 The config file holds settings only, never knowledge.
 
@@ -81,11 +82,13 @@ of its own.
 
 ## The record of entries shown
 
-`preflight` and `show` add one line for each entry they print to
+Off by default. With `record_seen = true` in the config file, `preflight` and `show` add one line
+for each entry they print to
 `$XDG_STATE_HOME/memex/seen.jsonl`, or `~/.local/state/memex/seen.jsonl`: a JSON object with
 `time` (UTC), `command`, `path` (relative to the store) and `store` (its root). The file stays on
-this host, outside the store, and is never synced; you may delete it. When it cannot be written,
-the command prints and exits as usual.
+this host, outside the store, and is never synced; you may delete it. Above 50 MB it is renamed to
+`seen.jsonl.1`, over an older one, and a new file begins. When it cannot be written, the command
+prints and exits as usual.
 
 ## What memex passes to git
 

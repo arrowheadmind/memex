@@ -121,7 +121,7 @@ func Preflight(e *Env, o PreflightOptions) (int, *UsageError) {
 	}
 	if o.Query == nil {
 		fmt.Fprint(e.Stdout, head.String()+warning)
-		e.recordSeen("preflight", root, rules)
+		e.recordSeen(cfg, "preflight", root, rules)
 		return spec.ExitOK, nil
 	}
 
@@ -161,7 +161,7 @@ func Preflight(e *Env, o PreflightOptions) (int, *UsageError) {
 	for _, h := range res.Shown[:k] {
 		printed = append(printed, h.Entry)
 	}
-	e.recordSeen("preflight", root, printed)
+	e.recordSeen(cfg, "preflight", root, printed)
 	code = res.ExitCode()
 	if code == spec.ExitNoMatch && always > 0 {
 		code = spec.ExitOK

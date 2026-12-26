@@ -189,6 +189,7 @@ Keys:
 | `search_limit` | integer ≥ 1 | `12` | Default `--limit` for `search` and `preflight` |
 | `list_limit` | integer ≥ 1 | `50` | Default `--limit` for `list` |
 | `network_timeout` | integer ≥ 1 | `20` | Seconds allowed for each `git fetch`, `pull` or `push` (§9.1) |
+| `record_seen` | boolean | `false` | `preflight` and `show` record which entries they printed (§3.4) |
 
 The config file holds settings only, never knowledge.
 
@@ -219,8 +220,10 @@ exactly these ways:
 
 ### 3.4 The record of entries shown
 
-`preflight` (§11.4) and `show` (§11.6) record which entries they printed, so that it can be
-counted whether an entry reached the reader who needed it. The file is
+With `record_seen = true` in the config file (§3.2), `preflight` (§11.4) and `show` (§11.6)
+record which entries they printed, so that it can be counted whether an entry reached the reader
+who needed it. The setting is `false` by default, because the record says what its user reads:
+without it nothing is written and no folder is made. The file is
 `$XDG_STATE_HOME/memex/seen.jsonl` when `XDG_STATE_HOME` is set, or else
 `~/.local/state/memex/seen.jsonl`. It belongs to this host and user: it is never in the store
 and never synced.
@@ -240,7 +243,10 @@ Each entry printed is one line, a JSON object (§10):
 - Nothing is written when neither variable is set, when the path is relative, or when the file
   would lie inside the store, symbolic links resolved.
 - A failure to write is silent, and changes neither the output nor the exit code.
-- memex never reads the file and never shortens it; it may be deleted at any time.
+- When the file is larger than 50 MB (50,000,000 bytes) as a command is about to append, it is
+  renamed to `seen.jsonl.1`, over an older one, and a new file begins. So the record takes about
+  100 MB at most.
+- memex never reads what the file holds; both files may be deleted at any time.
 
 ---
 
@@ -1543,7 +1549,7 @@ then not empty, and a hook that drops the output of a non-zero exit (Claude Code
 `SessionStart` does) must still deliver the rules. The no-match line is in the body either way.
 A failed sync never changes the exit code.
 
-**Record.** Each Always rule and each result printed is one line in the record of §3.4; a result
+**Record.** With `record_seen = true`, each Always rule and each result printed is one line in the record of §3.4; a result
 dropped for the budget is not.
 
 **Hook budget.** A session-start hook typically caps output lines and time. The Always section
@@ -1638,7 +1644,7 @@ no entry and an entry that cannot be parsed behave as without `--path`. With `--
 `{"entries":[{"id":"…","type":"…","path":"…","file":"…","bytes":N}]}`, where `path` is relative to
 the store root, as everywhere, and `file` is the absolute path.
 
-**Record.** Each entry printed is one line in the record of §3.4, with `--path` and `--json` too;
+**Record.** With `record_seen = true`, each entry printed is one line in the record of §3.4, with `--path` and `--json` too;
 an ID that names no entry is not.
 
 ### 11.7 `set`
@@ -2991,7 +2997,7 @@ Language models predictably make certain mistakes. memex catches each one and sa
 
 - Never interactive (Principle 9).
 - Reads are side-effect free, apart from the search cache (§8.6), `preflight`'s sync of the
-  store, and the record of entries shown (§3.4), which is outside the store.
+  store, and the record of entries shown (§3.4), which is outside the store and off by default.
 - Writes are atomic and verified (§9.1). A write that fails part-way leaves the store as it was,
   or reports exactly what was left.
 - An interrupted write (SIGINT, SIGTERM) leaves the store as it was, or a commit that is
