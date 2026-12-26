@@ -37,6 +37,7 @@ type Config struct {
 	SearchLimit     int
 	ListLimit       int
 	NetworkTimeout  int // seconds
+	RecordSeen      bool
 }
 
 // keys is the SPEC §3.2 table: key and TOML kind.
@@ -47,6 +48,7 @@ var keys = []struct{ name, kind string }{
 	{"search_limit", "Integer"},
 	{"list_limit", "Integer"},
 	{"network_timeout", "Integer"},
+	{"record_seen", "Bool"},
 }
 
 // Path returns the config file path (SPEC §3.2), or "" when neither XDG_CONFIG_HOME nor HOME
@@ -132,7 +134,12 @@ func Load(env Env) (*Config, error) {
 				c.Workspace = v
 			}
 		case bool:
-			c.SyncOnPreflight = v
+			switch k {
+			case "sync_on_preflight":
+				c.SyncOnPreflight = v
+			case "record_seen":
+				c.RecordSeen = v
+			}
 		case int64:
 			if v < 1 {
 				return nil, errorf("config file %s: %s must be at least 1, not %d", c.Path, k, v)

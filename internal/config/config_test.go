@@ -40,13 +40,13 @@ func TestLoad(t *testing.T) {
 		t.Fatalf("no HOME: %+v, %v", c, err)
 	}
 	c, err := Load(envOf(map[string]string{"MEMEX_CONFIG": filepath.Join(dir, "absent.toml")}))
-	if err != nil || !c.SyncOnPreflight || c.SearchLimit != 12 || c.ListLimit != 50 || c.NetworkTimeout != 20 {
+	if err != nil || !c.SyncOnPreflight || c.SearchLimit != 12 || c.ListLimit != 50 || c.NetworkTimeout != 20 || c.RecordSeen {
 		t.Fatalf("missing file: %+v, %v", c, err)
 	}
 	c, err = Load(write("store = \"/s\"\nworkspace = \"/w\"\nsync_on_preflight = false\n" +
-		"search_limit = 3\nlist_limit = 4\nnetwork_timeout = 5\n"))
+		"search_limit = 3\nlist_limit = 4\nnetwork_timeout = 5\nrecord_seen = true\n"))
 	if err != nil || c.Store != "/s" || c.Workspace != "/w" || c.SyncOnPreflight ||
-		c.SearchLimit != 3 || c.ListLimit != 4 || c.NetworkTimeout != 5 {
+		c.SearchLimit != 3 || c.ListLimit != 4 || c.NetworkTimeout != 5 || !c.RecordSeen {
 		t.Fatalf("full file: %+v, %v", c, err)
 	}
 	for text, want := range map[string]string{

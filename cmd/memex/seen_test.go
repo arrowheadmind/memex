@@ -17,7 +17,8 @@ import (
 
 // seenBox is a built memex, a store and a home of the test's own: the record of what memex
 // shows must never reach the home of whoever runs the tests.
-type seenBox struct{ bin, home, store string }
+// Its config file turns the record on.
+type seenBox struct{ bin, home, store, config string }
 
 const (
 	seenRuleA = "rules/2026-01-01-always-a.md"
@@ -34,11 +35,14 @@ func newSeenBox(t *testing.T) seenBox {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b := seenBox{filepath.Join(dir, "memex"), filepath.Join(dir, "home"), filepath.Join(dir, "store")}
+	b := seenBox{filepath.Join(dir, "memex"), filepath.Join(dir, "home"), filepath.Join(dir, "store"), filepath.Join(dir, "config.toml")}
 	if out, err := exec.Command("go", "build", "-o", b.bin, ".").CombinedOutput(); err != nil {
 		t.Fatalf("go build: %v\n%s", err, out)
 	}
 	if err := os.MkdirAll(b.home, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(b.config, []byte("record_seen = true\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	put := func(path, text string) {
@@ -63,13 +67,13 @@ func newSeenBox(t *testing.T) seenBox {
 	return b
 }
 
-// run runs memex with only the given variables beside PATH and MEMEX_STORE.
+// run runs memex with only the given variables beside PATH, MEMEX_STORE and MEMEX_CONFIG.
 func (b seenBox) run(t *testing.T, env []string, args ...string) (stdout, stderr string, code int) {
 	t.Helper()
 	var out, errb bytes.Buffer
 	cmd := exec.Command(b.bin, args...)
 	cmd.Dir = filepath.Dir(b.store)
-	cmd.Env = append([]string{"PATH=" + os.Getenv("PATH"), "MEMEX_STORE=" + b.store}, env...)
+	cmd.Env = append([]string{"PATH=" + os.Getenv("PATH"), "MEMEX_STORE=" + b.store, "MEMEX_CONFIG=" + b.config}, env...)
 	cmd.Stdout, cmd.Stderr = &out, &errb
 	err := cmd.Run()
 	var ee *exec.ExitError
@@ -115,6 +119,24 @@ func wantPaths(t *testing.T, got, want []string) {
 	t.Helper()
 	if !slices.Equal(got, want) {
 		t.Errorf("recorded %q\nwant %q", got, want)
+	}
+}
+
+// TestSeenOffByDefault: without the setting, and with it false, nothing is made in the home.
+func TestSeenOffByDefault(t *testing.T) {
+	b := newSeenBox(t)
+	for _, config := range []string{"", "record_seen = false\n"} {
+		if err := os.WriteFile(b.config, []byte(config), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		for _, args := range [][]string{{"preflight", "--no-sync", "backup"}, {"show", seenRuleA}} {
+			if _, stderr, code := b.run(t, b.atHome(), args...); code != 0 {
+				t.Fatalf("%q: exit %d, stderr %q", args, code, stderr)
+			}
+			if made, err := os.ReadDir(b.home); err != nil || len(made) != 0 {
+				t.Errorf("config %q, %q: the home holds %v (%v)", config, args, made, err)
+			}
+		}
 	}
 }
 
@@ -230,4 +252,55 @@ func TestSeenAtTheSameTime(t *testing.T) {
 	wg.Wait()
 	want := slices.Repeat([]string{seenRuleA, seenRuleB}, runs)
 	wantPaths(t, b.seenPaths(t, b.file(), "show"), want)
+}
+
+// TestSeenBound: at 50 MB the file still grows; above it, it takes the place of the older one,
+// once, however many commands find it too large at the same time.
+func TestSeenBound(t *testing.T) {
+	const limit = 50_000_000
+	b := newSeenBox(t)
+	older := b.file() + ".1"
+	size := func(path string) int64 {
+		st, err := os.Stat(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return st.Size()
+	}
+	if err := os.MkdirAll(filepath.Dir(b.file()), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for path, text := range map[string]string{b.file(): "", older: "older\n"} {
+		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Truncate(b.file(), limit); err != nil {
+		t.Fatal(err)
+	}
+	b.run(t, b.atHome(), "show", "--path", seenRuleA)
+	full := size(b.file())
+	if full <= limit || size(older) != int64(len("older\n")) {
+		t.Fatalf("at the limit: the file has %d bytes, the older one %d", full, size(older))
+	}
+	line := full - limit
+
+	const runs = 20
+	var wg sync.WaitGroup
+	for range runs {
+		wg.Go(func() { b.run(t, b.atHome(), "show", "--path", seenRuleA) })
+	}
+	wg.Wait()
+	if size(older) < full {
+		t.Fatalf("the older file has %d bytes, want the %d of the full one", size(older), full)
+	}
+	// A command that finds another one renaming adds its line to the file it has open.
+	if got, want := size(older)-full+size(b.file()), runs*line; got != want {
+		t.Errorf("%d bytes recorded, want %d", got, want)
+	}
+	for _, path := range b.seenPaths(t, b.file(), "show") {
+		if path != seenRuleA {
+			t.Errorf("recorded %q", path)
+		}
+	}
 }
