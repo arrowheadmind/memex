@@ -32,12 +32,11 @@ internal/commands	Env.prepareBody	nestif	6	complexity
 internal/commands	List	funlen	43	statements
 internal/commands	New	funlen	53	statements
 internal/commands	NewOptions.build	funlen	47	statements
-internal/commands	Preflight	funlen	66	statements
+internal/commands	Preflight	funlen	58	statements
 internal/commands	Promote	funlen	53	statements
 internal/commands	Save	funlen	52	statements
 internal/commands	Save	gocyclo	32	complexity
 internal/commands	SetBatch	funlen	57	statements
-internal/commands	Show	funlen	41	statements
 internal/commands	TestCheckStaged	funlen	61	lines
 internal/commands	Update	funlen	55	statements
 internal/commands	planFields	funlen	98	statements

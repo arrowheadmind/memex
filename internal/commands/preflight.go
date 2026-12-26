@@ -10,6 +10,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/arrowheadmind/memex/internal/config"
 	"github.com/arrowheadmind/memex/internal/gitx"
 	"github.com/arrowheadmind/memex/internal/search"
 	"github.com/arrowheadmind/memex/internal/spec"
@@ -62,6 +63,28 @@ func lastFetch(root string) string {
 
 func codePoints(s string) int { return utf8.RuneCountInString(s) }
 
+// syncLine syncs the store, unless that is turned off, and says what came of it (SPEC §11.4).
+func (e *Env) syncLine(root string, cfg *config.Config, noSync bool) string {
+	if noSync || !cfg.SyncOnPreflight {
+		return fmt.Sprintf("not synced (last fetch %s)", lastFetch(root))
+	}
+	// A failed sync never stops preflight and never changes its exit code.
+	_, state, _, err := syncState(e, root, cfg.NetworkTimeout, write.PreflightLockWait)
+	var le *write.LockError
+	var we *write.WriteError
+	switch {
+	case errors.As(err, &le):
+		state = fmt.Sprintf("NOT SYNCED: locked by another memex for %ds", int(le.Wait/time.Second))
+	case errors.Is(err, write.ErrInterrupted):
+		state = "NOT SYNCED: interrupted"
+	case errors.As(err, &we):
+		state = "NOT SYNCED: " + strings.TrimSuffix(we.Error(), "; nothing was changed")
+	case err != nil:
+		panic(err)
+	}
+	return state
+}
+
 // Preflight runs `memex preflight` (SPEC §11.4).
 func Preflight(e *Env, o PreflightOptions) (int, *UsageError) {
 	cfg, _, root, err := e.openStore()
@@ -72,25 +95,7 @@ func Preflight(e *Env, o PreflightOptions) (int, *UsageError) {
 		return code, nil
 	}
 	var head strings.Builder
-	if !o.NoSync && cfg.SyncOnPreflight {
-		// A failed sync never stops preflight and never changes its exit code.
-		_, state, _, err := syncState(e, root, cfg.NetworkTimeout, write.PreflightLockWait)
-		var le *write.LockError
-		var we *write.WriteError
-		switch {
-		case errors.As(err, &le):
-			state = fmt.Sprintf("NOT SYNCED: locked by another memex for %ds", int(le.Wait/time.Second))
-		case errors.Is(err, write.ErrInterrupted):
-			state = "NOT SYNCED: interrupted"
-		case errors.As(err, &we):
-			state = "NOT SYNCED: " + strings.TrimSuffix(we.Error(), "; nothing was changed")
-		case err != nil:
-			panic(err)
-		}
-		fmt.Fprintf(&head, "store: %s\n\n## Always\n", state)
-	} else {
-		fmt.Fprintf(&head, "store: not synced (last fetch %s)\n\n## Always\n", lastFetch(root))
-	}
+	fmt.Fprintf(&head, "store: %s\n\n## Always\n", e.syncLine(root, cfg, o.NoSync))
 	rs, code, ok := e.loadEntries()
 	if !ok {
 		return code, nil
@@ -116,6 +121,7 @@ func Preflight(e *Env, o PreflightOptions) (int, *UsageError) {
 	}
 	if o.Query == nil {
 		fmt.Fprint(e.Stdout, head.String()+warning)
+		e.recordSeen("preflight", root, rules)
 		return spec.ExitOK, nil
 	}
 
@@ -151,6 +157,11 @@ func Preflight(e *Env, o PreflightOptions) (int, *UsageError) {
 		out = render(k)
 	}
 	fmt.Fprint(e.Stdout, out)
+	printed := rules
+	for _, h := range res.Shown[:k] {
+		printed = append(printed, h.Entry)
+	}
+	e.recordSeen("preflight", root, printed)
 	code = res.ExitCode()
 	if code == spec.ExitNoMatch && always > 0 {
 		code = spec.ExitOK

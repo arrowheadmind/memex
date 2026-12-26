@@ -19,6 +19,8 @@ line `---`, so that reading a handful of entries costs one command.
 With `--path` it prints where each file is and its size instead, and nothing of its contents. Use
 it for a long entry when your tools cut long command output: open the file it names.
 
+Each entry printed is recorded in a local file, `seen.jsonl`: see `memex help config`.
+
 ## Options
 
 | option | value | default | meaning |

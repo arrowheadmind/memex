@@ -64,6 +64,21 @@ func Path(env Env) string {
 	return ""
 }
 
+// SeenPath returns the file that records the entries memex shows (SPEC §3.4), or "" when there
+// is none: neither XDG_STATE_HOME nor HOME is set, the path is relative, or the file would lie
+// inside the store at root.
+func SeenPath(env Env, root string) string {
+	dir := env("XDG_STATE_HOME")
+	if h := env("HOME"); dir == "" && h != "" {
+		dir = filepath.Join(h, ".local", "state")
+	}
+	path := filepath.Join(dir, "memex", "seen.jsonl")
+	if !filepath.IsAbs(path) || inside(path, root) {
+		return ""
+	}
+	return path
+}
+
 // displayPath names the config file in messages.
 func (c *Config) displayPath() string {
 	if c.Path == "" {
@@ -325,8 +340,8 @@ func ResolveWorkspace(env Env, c *Config, root string) (string, error) {
 	return path, nil
 }
 
-// inside reports whether path is dir or below it, comparing the cleaned paths and, when
-// they resolve, the paths with symbolic links resolved.
+// inside reports whether path is dir or below it, comparing the cleaned paths and the paths
+// with symbolic links resolved. Neither has to exist.
 func inside(path, dir string) bool {
 	below := func(p, d string) bool {
 		return p == d || strings.HasPrefix(p, strings.TrimSuffix(d, "/")+"/")
@@ -334,7 +349,18 @@ func inside(path, dir string) bool {
 	if below(filepath.Clean(path), filepath.Clean(dir)) {
 		return true
 	}
-	rp, err1 := filepath.EvalSymlinks(path)
-	rd, err2 := filepath.EvalSymlinks(dir)
-	return err1 == nil && err2 == nil && below(rp, rd)
+	return below(resolveLinks(path), resolveLinks(dir))
+}
+
+// resolveLinks resolves the symbolic links in the part of path that exists.
+func resolveLinks(path string) string {
+	path = filepath.Clean(path)
+	if real, err := filepath.EvalSymlinks(path); err == nil {
+		return real
+	}
+	parent := filepath.Dir(path)
+	if parent == path {
+		return path
+	}
+	return filepath.Join(resolveLinks(parent), filepath.Base(path))
 }

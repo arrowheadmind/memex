@@ -130,6 +130,30 @@ func (e *Env) showPaths(root string, found []*store.Entry, asJSON bool) {
 	}
 }
 
+// showJSON prints the entries with their links as one JSON object (SPEC §11.6).
+func (e *Env) showJSON(r *resolver, found []*store.Entry) {
+	items := make(jsonx.Array, len(found))
+	for i, en := range found {
+		var ls jsonx.Object
+		for _, l := range r.linksOf(en).lists() {
+			ids := make([]string, len(l.entries))
+			for j, x := range l.entries {
+				ids[j] = x.ID
+			}
+			ls = append(ls, jsonx.Member{Key: l.key, Value: jsonx.Strings(ids)})
+		}
+		items[i] = jsonx.Object{
+			{Key: "id", Value: jsonx.String(en.ID)},
+			{Key: "type", Value: jsonx.String(en.Type.Name)},
+			{Key: "path", Value: jsonx.String(en.Path)},
+			{Key: "frontmatter", Value: frontmatterJSON(en.Fields)},
+			{Key: "body", Value: jsonx.String(en.Body)},
+			{Key: "links", Value: ls},
+		}
+	}
+	e.Stdout.Write(jsonx.Encode(jsonx.Object{{Key: "entries", Value: items}}))
+}
+
 // Show runs `memex show` (SPEC §11.6). Unknown ids are reported on standard error and exit 1,
 // after the known ones are printed.
 func Show(e *Env, o ShowOptions) int {
@@ -147,31 +171,13 @@ func Show(e *Env, o ShowOptions) int {
 			code = spec.ExitFailure
 		}
 	}
+	defer e.recordSeen("show", rs.root, found)
 	if o.Path {
 		e.showPaths(rs.root, found, o.JSON)
 		return code
 	}
 	if o.JSON {
-		items := make(jsonx.Array, len(found))
-		for i, en := range found {
-			var ls jsonx.Object
-			for _, l := range r.linksOf(en).lists() {
-				ids := make([]string, len(l.entries))
-				for j, x := range l.entries {
-					ids[j] = x.ID
-				}
-				ls = append(ls, jsonx.Member{Key: l.key, Value: jsonx.Strings(ids)})
-			}
-			items[i] = jsonx.Object{
-				{Key: "id", Value: jsonx.String(en.ID)},
-				{Key: "type", Value: jsonx.String(en.Type.Name)},
-				{Key: "path", Value: jsonx.String(en.Path)},
-				{Key: "frontmatter", Value: frontmatterJSON(en.Fields)},
-				{Key: "body", Value: jsonx.String(en.Body)},
-				{Key: "links", Value: ls},
-			}
-		}
-		e.Stdout.Write(jsonx.Encode(jsonx.Object{{Key: "entries", Value: items}}))
+		e.showJSON(r, found)
 		return code
 	}
 	var b strings.Builder

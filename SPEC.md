@@ -200,7 +200,8 @@ The config file holds settings only, never knowledge.
 | `MEMEX_CONFIG` | Config file path (§3.2) |
 | `MEMEX_TODAY` | Overrides today's date (`YYYY-MM-DD`). Exists for tests and imports. If it is malformed: exit 2. |
 
-memex reads no other variables of its own.
+Beside these, memex reads `XDG_CONFIG_HOME` (§3.2), `XDG_STATE_HOME` (§3.4) and `HOME`, and no
+other variables of its own.
 
 **Environment given to `git`.** memex runs `git` with the caller's environment, changed in
 exactly these ways:
@@ -215,6 +216,31 @@ exactly these ways:
   prompts (Principle 9). A credential that would need a prompt is a failed fetch or push,
   reported as such.
 - `LC_ALL=C`, so that git's messages, which memex parses for the outcome reasons, are stable.
+
+### 3.4 The record of entries shown
+
+`preflight` (§11.4) and `show` (§11.6) record which entries they printed, so that it can be
+counted whether an entry reached the reader who needed it. The file is
+`$XDG_STATE_HOME/memex/seen.jsonl` when `XDG_STATE_HOME` is set, or else
+`~/.local/state/memex/seen.jsonl`. It belongs to this host and user: it is never in the store
+and never synced.
+
+Each entry printed is one line, a JSON object (§10):
+
+```
+{"time":"2026-01-15T09:30:00Z","command":"show","path":"rules/….md","store":"/home/me/memex-store"}
+```
+
+- `time` is the clock's time in RFC 3339 UTC to the second; `MEMEX_TODAY` does not change it.
+- `command` is `preflight` or `show`, `path` is relative to the store root, and `store` is the
+  root (§3.1).
+- The lines of one command are in the order printed and are added by one append, after its
+  output, so commands running at the same time leave only whole lines.
+- The folder is created with mode `0700` and the file with `0600`.
+- Nothing is written when neither variable is set, when the path is relative, or when the file
+  would lie inside the store, symbolic links resolved.
+- A failure to write is silent, and changes neither the output nor the exit code.
+- memex never reads the file and never shortens it; it may be deleted at any time.
 
 ---
 
@@ -1517,6 +1543,9 @@ then not empty, and a hook that drops the output of a non-zero exit (Claude Code
 `SessionStart` does) must still deliver the rules. The no-match line is in the body either way.
 A failed sync never changes the exit code.
 
+**Record.** Each Always rule and each result printed is one line in the record of §3.4; a result
+dropped for the budget is not.
+
 **Hook budget.** A session-start hook typically caps output lines and time. The Always section
 comes first and is never cut for that reason, and `network_timeout` keeps the sync short.
 `help agents` documents the hook form: `memex preflight --max-chars 4000`.
@@ -1608,6 +1637,9 @@ bytes. A reader whose tools cut a long command output opens the file instead. An
 no entry and an entry that cannot be parsed behave as without `--path`. With `--json`:
 `{"entries":[{"id":"…","type":"…","path":"…","file":"…","bytes":N}]}`, where `path` is relative to
 the store root, as everywhere, and `file` is the absolute path.
+
+**Record.** Each entry printed is one line in the record of §3.4, with `--path` and `--json` too;
+an ID that names no entry is not.
 
 ### 11.7 `set`
 
@@ -2958,8 +2990,8 @@ Language models predictably make certain mistakes. memex catches each one and sa
 ### 17.5 Safe to run unattended
 
 - Never interactive (Principle 9).
-- Reads are side-effect free, apart from the search cache (§8.6) and `preflight`'s sync of the
-  store.
+- Reads are side-effect free, apart from the search cache (§8.6), `preflight`'s sync of the
+  store, and the record of entries shown (§3.4), which is outside the store.
 - Writes are atomic and verified (§9.1). A write that fails part-way leaves the store as it was,
   or reports exactly what was left.
 - An interrupted write (SIGINT, SIGTERM) leaves the store as it was, or a commit that is

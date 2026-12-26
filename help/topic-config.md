@@ -76,7 +76,16 @@ stale_days = 14
 | `MEMEX_CONFIG` | Config file path |
 | `MEMEX_TODAY` | Overrides today's date (`YYYY-MM-DD`); for tests and imports. Malformed: exit 2 |
 
-memex reads no other variables of its own.
+Beside these, memex reads `XDG_CONFIG_HOME`, `XDG_STATE_HOME` and `HOME`, and no other variables
+of its own.
+
+## The record of entries shown
+
+`preflight` and `show` add one line for each entry they print to
+`$XDG_STATE_HOME/memex/seen.jsonl`, or `~/.local/state/memex/seen.jsonl`: a JSON object with
+`time` (UTC), `command`, `path` (relative to the store) and `store` (its root). The file stays on
+this host, outside the store, and is never synced; you may delete it. When it cannot be written,
+the command prints and exits as usual.
 
 ## What memex passes to git
 

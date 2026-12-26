@@ -18,6 +18,8 @@ stops after the Always rules; that is the form a session-start hook runs:
 line and the Always rules are never cut, results are dropped from the end, and a cut is always
 announced.
 
+Each entry printed is recorded in a local file, `seen.jsonl`: see `memex help config`.
+
 ## Options
 
 | option | value | default | meaning |
